@@ -66,18 +66,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v6
+      - uses: whereareiam/devops/primitive/release/files/attach@v3
         with:
-          name: dialectica-${{ needs.verify.outputs.version }}
-          path: jars
-
-      - name: Upload jars
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.resolve.outputs.tag }}
-        run: |
-          set -euo pipefail
-          mapfile -t jars < <(find jars -name '*.jar' | sort)
-          duplicates="$(printf '%s\n' "${jars[@]##*/}" | sort | uniq -d)"
-          [[ -z "$duplicates" ]] || { echo "Duplicate jar names: $duplicates" >&2; exit 1; }
-          gh release upload "$TAG" "${jars[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          tag: ${{ needs.resolve.outputs.tag }}
+          artifact: dialectica-${{ needs.verify.outputs.version }}
+          pattern: "*.jar"
