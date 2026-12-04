@@ -1,4 +1,10 @@
-pluginManagement { includeBuild("build-logic") }
+pluginManagement {
+    includeBuild("build-logic")
+    repositories {
+        gradlePluginPortal()
+        maven("https://registry.whereareiam.me/maven/packages")
+    }
+}
 
 rootProject.name = "Dialectica"
 
