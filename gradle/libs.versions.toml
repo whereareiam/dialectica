@@ -5,7 +5,7 @@ toolkit = "0.5.0-dev.14+0534015"
 
 # general
 lombok = "1.18.42"
-jetbrains-annotations = "26.0.2"
+jetbrains-annotations = "26.1.0"
 
 # database
 jdbi = "3.55.0"
