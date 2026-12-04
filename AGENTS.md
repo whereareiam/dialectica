@@ -18,8 +18,10 @@ MySQL and MariaDB: it creates the tables, renders each database's SQL, and reads
   projects add it as an `annotationProcessor`. It depends on no Dialectica module.
 - `dialectica-bundle`: the entry point with every dialect as one dependency. Its tests run the schema
   writer against all five databases.
-- `build-logic`: the `library` convention, Java 17, publishing, and the `VERSION` environment
-  variable that sets the published version.
+- `build-logic`: the `library` convention, Java 17 and publishing. The root build takes the version
+  of every module from toolkit's versioning plugin: the `VERSION` environment variable, or without
+  it a development build of the next release worked out from git, in the form CI gives one
+  (`4.0.2-dev.3+a92e014`).
 
 Keep a database's behavior in its dialect module and a library's in its adapter module.
 

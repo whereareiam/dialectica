@@ -4,7 +4,6 @@ plugins {
 }
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 group = "me.whereareiam"
-version = providers.environmentVariable("VERSION").orElse("dev").get()
 repositories {
     mavenCentral()
     maven("https://registry.whereareiam.me/maven/packages")

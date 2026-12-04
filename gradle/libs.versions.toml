@@ -1,5 +1,8 @@
 [versions]
 
+# plugins
+toolkit = "0.5.0-dev.14+0534015"
+
 # general
 lombok = "1.18.42"
 jetbrains-annotations = "26.0.2"
@@ -41,3 +44,6 @@ testcontainers-mysql = { group = "org.testcontainers", name = "mysql", version.r
 
 [bundles]
 testing = ["junit-jupiter", "testcontainers-junit", "testcontainers-postgres", "testcontainers-mariadb", "testcontainers-mysql"]
+
+[plugins]
+toolkit-versioning = { id = "me.whereareiam.toolkit.versioning", version.ref = "toolkit" }
