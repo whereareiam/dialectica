@@ -36,12 +36,14 @@ Keep a database's behavior in its dialect module and a library's in its adapter 
 Build each change in its own `feature/...` branch and merge it into `dev` through a pull request.
 Pull requests run the build and the tests without containers. Publishing a release draft tags `dev`,
 runs every test including the container tests, publishes the Maven artifacts and attaches the jars.
-Development builds are started manually and publish `<branch>-<short commit>`: to Maven, and as a
-GitHub pre-release of that name with the jars and the changes since the previous pre-release (the
-release categories of `.github/release-drafter.yml` under a development heading; the steps are
-devops' `release/notes/compose`, `release/prerelease/create` and `release/files/attach`, the last
-one shared with the release). The workflow token makes it, so it
-starts no release workflow and the release draft keeps counting from the last release.
+Development builds are started manually and publish the next release with the commits since the last
+one and its commit (`4.1.0-dev.17+a92e014`, devops' `release/version/resolve`, which works out the
+next release from the labels of the merged pull requests): to Maven, and as a GitHub pre-release of
+that name with the jars and the changes since the previous pre-release (the release categories of
+`.github/release-drafter.yml` under a development heading; the steps are devops'
+`release/notes/compose`, `release/prerelease/create` and `release/files/attach`, the last one shared
+with the release). The workflow token makes it, so it starts no release workflow and the release
+draft keeps counting from the last release.
 
 ### Release notes
 
