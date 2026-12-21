@@ -70,6 +70,12 @@ public final class SqliteDialect extends AnsiDialect {
 		return code == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE || code == SQLiteErrorCode.SQLITE_CONSTRAINT_PRIMARYKEY;
 	}
 
+	// SQLite stores a truth value as the integer 1 or 0.
+	@Override
+	protected @NotNull String booleanLiteral(boolean truth) {
+		return truth ? "1" : "0";
+	}
+
 	@Override
 	protected void bindInstant(@NotNull PreparedStatement statement, int index, @NotNull Instant value) throws SQLException {
 		bindInstantAsText(statement, index, value);

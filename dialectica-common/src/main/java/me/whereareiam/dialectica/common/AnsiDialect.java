@@ -1,6 +1,7 @@
 package me.whereareiam.dialectica.common;
 
 import me.whereareiam.dialectica.Dialect;
+import me.whereareiam.dialectica.entity.EntityColumn;
 import me.whereareiam.dialectica.schema.type.ColumnType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -103,6 +104,23 @@ public abstract class AnsiDialect implements Dialect {
 	 * H2 report.
 	 */
 	@Override
+	public @NotNull String literal(@NotNull ColumnType type, @Nullable Object value) {
+		if (value == null) return "NULL";
+
+		Class<?> expected = EntityColumn.javaType(type);
+		if (!expected.isInstance(value))
+			throw new IllegalArgumentException("A " + type + " column holds " + expected.getSimpleName() + " values, not " + value);
+
+		if (value instanceof String text) return stringLiteral(text);
+		if (value instanceof Boolean truth) return booleanLiteral(truth);
+		if (value instanceof Instant instant) return instantLiteral(instant.truncatedTo(ChronoUnit.MICROS));
+		if (value instanceof LocalDate date) return stringLiteral(DATE_TEXT.format(date));
+		if (value instanceof UUID uniqueId) return stringLiteral(uniqueId.toString());
+
+		return value.toString();
+	}
+
+	@Override
 	public boolean isKeyConflict(@NotNull SQLException exception) {
 		return "23505".equals(exception.getSQLState());
 	}
@@ -137,6 +155,37 @@ public abstract class AnsiDialect implements Dialect {
 		if (type instanceof ColumnType.DateType) return Types.DATE;
 
 		return Types.BOOLEAN;
+	}
+
+	/**
+	 * Writes a text as a string literal.
+	 *
+	 * @param text text to write
+	 * @return the quoted literal
+	 */
+	protected @NotNull String stringLiteral(@NotNull String text) {
+		return "'" + text.replace("'", "''") + "'";
+	}
+
+	/**
+	 * Writes a truth value as a literal.
+	 *
+	 * @param truth value to write
+	 * @return the literal
+	 */
+	protected @NotNull String booleanLiteral(boolean truth) {
+		return truth ? "TRUE" : "FALSE";
+	}
+
+	/**
+	 * Writes an instant, already cut to microseconds, as a literal: an ISO-8601 text in UTC, which
+	 * the database reads into its instant column.
+	 *
+	 * @param value instant to write
+	 * @return the literal
+	 */
+	protected @NotNull String instantLiteral(@NotNull Instant value) {
+		return stringLiteral(INSTANT_TEXT.format(value));
 	}
 
 	/**

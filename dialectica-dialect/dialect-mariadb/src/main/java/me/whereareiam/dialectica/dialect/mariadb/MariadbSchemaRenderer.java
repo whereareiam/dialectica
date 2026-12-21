@@ -21,7 +21,7 @@ public final class MariadbSchemaRenderer extends MysqlSchemaRenderer {
 
 	@Override
 	protected @NotNull String defaultValue(@NotNull ColumnType type, @NotNull Object value) {
-		if (value instanceof String text) return string(text);
+		if (value instanceof String text) return dialect().literal(ColumnType.text(), text);
 
 		return super.defaultValue(type, value);
 	}

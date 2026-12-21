@@ -44,6 +44,15 @@ public abstract class AnsiStatementRenderer implements StatementRenderer {
 	}
 
 	@Override
+	public @NotNull String insert(@NotNull TableDefinition table, @NotNull List<String> literals) {
+		List<String> columns = columns(table);
+		if (literals.size() != columns.size())
+			throw new IllegalArgumentException("Table " + table.getName() + " has " + columns.size() + " columns, not " + literals.size());
+
+		return "INSERT INTO " + identifier(table.getName()) + " " + columnList(table) + " VALUES (" + String.join(", ", literals) + ")";
+	}
+
+	@Override
 	public @NotNull SqlStatement replace(@NotNull TableDefinition table) {
 		List<String> values = valueColumns(table);
 		if (values.isEmpty())

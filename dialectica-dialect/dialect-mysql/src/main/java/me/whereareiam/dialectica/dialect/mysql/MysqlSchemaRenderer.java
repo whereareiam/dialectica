@@ -8,8 +8,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Renders MySQL's schema SQL. MySQL keeps index names per table, stores UUIDs as
- * {@code CHAR(36)} and reads a backslash in a string literal as an escape. It
- * accepts the default of a {@code TEXT} column only as an expression, so that default is written in
+ * {@code CHAR(36)}. It accepts the default of a {@code TEXT} column only as an expression, so that default is written in
  * parentheses, which needs MySQL 8.0.13 or newer.
  */
 public class MysqlSchemaRenderer extends AnsiSchemaRenderer {
@@ -47,10 +46,4 @@ public class MysqlSchemaRenderer extends AnsiSchemaRenderer {
 
 		return type instanceof ColumnType.TextType ? "(" + literal + ")" : literal;
 	}
-
-	@Override
-	protected @NotNull String string(@NotNull String text) {
-		return super.string(text.replace("\\", "\\\\"));
-	}
-
 }
