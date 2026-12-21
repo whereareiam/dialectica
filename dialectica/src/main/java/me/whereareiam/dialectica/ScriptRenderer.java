@@ -16,17 +16,29 @@ import java.util.Objects;
  * to be run on a new database of that kind, by a person or a tool.
  * <pre>{@code
  * ScriptRenderer script = Dialectica.script(Dialect.named("PostgreSQL"));
- * List<String> statements = new ArrayList<>(script.create(Schema.of(accounts.table())));
+ * List<String> statements = new ArrayList<>(script.session());
+ * statements.addAll(script.create(Schema.of(accounts.table())));
  * statements.add(script.insert(accounts, account));
  * }</pre>
  * Values are written as the dialect's {@linkplain Dialect#literal literals}, so the script holds
- * them as the database stores them.
+ * them as the database stores them; the {@link #session() session statements} come first so the
+ * database reads them as written.
  */
 public final class ScriptRenderer {
 	private final Dialect dialect;
 
 	ScriptRenderer(@NotNull Dialect dialect) {
 		this.dialect = dialect;
+	}
+
+	/**
+	 * Returns the statements a script starts with, so that the database reads its literals as
+	 * written: the dialect's {@link Dialect#scriptSession() script session}.
+	 *
+	 * @return the statements, none when the dialect needs none
+	 */
+	public @NotNull List<String> session() {
+		return dialect.scriptSession();
 	}
 
 	/**

@@ -524,7 +524,8 @@ its name:
 
 ```java
 ScriptRenderer script = Dialectica.script(Dialect.named("PostgreSQL"));
-List<String> statements = new ArrayList<>(script.create(Schema.of(accounts.table())));
+List<String> statements = new ArrayList<>(script.session());
+statements.addAll(script.create(Schema.of(accounts.table())));
 for (Account account : imported)
     statements.add(script.insert(accounts, account));
 ```
@@ -532,9 +533,9 @@ for (Account account : imported)
 `create` writes the tables in the order their foreign keys need, each with its indexes, and fails
 on a table that exists. `insert` writes every column of the entity's row as the dialect's literal,
 in the form the database stores it: `dialect.literal(type, value)` writes one value, such as a UUID
-as text on SQLite and MySQL or a truth value as `1` on SQLite. A literal is read as written under
-the database's default settings; MySQL and MariaDB read a backslash in a string as an escape, so a
-script for a server running with `NO_BACKSLASH_ESCAPES` is wrong.
+as text on SQLite and MySQL or a truth value as `1` on SQLite. `session` comes first: the statements
+that make the database read the literals as written whatever its settings, such as `SET NAMES
+utf8mb4` and backslash escapes on MySQL and MariaDB, and the client encoding on PostgreSQL.
 
 ## Writing a dialect
 
@@ -565,8 +566,9 @@ public final class ExampleDialect extends AnsiDialect {
 The schema renderer supplies the column types, and the statement renderer supplies the upsert and
 the insert if absent from the forms `AnsiStatementRenderer` renders. A select's limit and offset
 render as the ANSI `OFFSET ... FETCH FIRST`, unless the renderer overrides `range`. The dialect's `isKeyConflict`
-recognises the error a plain insert fails with on a taken key, and `literal` writes a value the way
-`bind` binds it, through `stringLiteral`, `booleanLiteral` and `instantLiteral`.
+recognises the error a plain insert fails with on a taken key, `literal` writes a value the way
+`bind` binds it, through `stringLiteral`, `booleanLiteral` and `instantLiteral`, and `scriptSession`
+names what a script's session needs to read those literals.
 Override whatever else the database writes differently, as the MariaDB dialect does on top of
 MySQL's.
 

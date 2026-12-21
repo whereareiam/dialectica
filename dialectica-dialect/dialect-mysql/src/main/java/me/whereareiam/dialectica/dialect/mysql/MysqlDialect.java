@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -93,6 +94,13 @@ public class MysqlDialect extends AnsiDialect {
 	@Override
 	public boolean isKeyConflict(@NotNull SQLException exception) {
 		return exception.getErrorCode() == 1062 || exception.getErrorCode() == 1586;
+	}
+
+	// The script is UTF-8, and its strings escape a backslash, which the server reads as an escape
+	// only without NO_BACKSLASH_ESCAPES.
+	@Override
+	public @NotNull List<String> scriptSession() {
+		return List.of("SET NAMES utf8mb4", "SET SESSION sql_mode = REPLACE(@@SESSION.sql_mode, 'NO_BACKSLASH_ESCAPES', '')");
 	}
 
 	// MySQL reads a backslash in a string as an escape, unless NO_BACKSLASH_ESCAPES is set.

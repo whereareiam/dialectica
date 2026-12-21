@@ -99,8 +99,7 @@ public interface Dialect {
 	/**
 	 * Writes a value of a column type as a SQL literal, in the form this dialect stores it, for SQL
 	 * that is written down instead of bound: a column's default or a script. The literal is read
-	 * the same under the database's default settings; MySQL and MariaDB, for example, read a
-	 * backslash in a string as an escape unless {@code NO_BACKSLASH_ESCAPES} is set.
+	 * the same after the {@linkplain #scriptSession() script's session statements}.
 	 * <pre>{@code
 	 * dialect.literal(ColumnType.text(), "O'Brien");      // 'O''Brien'
 	 * dialect.literal(ColumnType.bool(), true);           // TRUE, or 1 on SQLite
@@ -113,6 +112,16 @@ public interface Dialect {
 	 * @throws IllegalArgumentException when the value is not of the Java type that matches {@code type}
 	 */
 	@NotNull String literal(@NotNull ColumnType type, @Nullable Object value);
+
+	/**
+	 * Returns the statements that make a session read this dialect's {@linkplain #literal literals}
+	 * as they are written, whatever the server's or the client's settings: a script runs them
+	 * first. MySQL and MariaDB, for example, read the script as UTF-8 and a backslash in a string
+	 * as an escape after them.
+	 *
+	 * @return the statements, none when the dialect needs none
+	 */
+	@NotNull List<String> scriptSession();
 
 	/**
 	 * Tells whether an exception reports that a statement was refused because a row already holds

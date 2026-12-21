@@ -8,6 +8,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 /**
  * Runs the {@link ScriptRendererContract} on MySQL in a container.
@@ -20,7 +21,13 @@ class ScriptRendererMysqlTest extends ScriptRendererContract {
 
 	@Override
 	protected Connection open() throws SQLException {
-		return DriverManager.getConnection(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
+		Connection connection = DriverManager.getConnection(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
+		try (Statement statement = connection.createStatement()) {
+			// A server that reads backslashes as they are: the script's session has to undo it.
+			statement.execute("SET SESSION sql_mode = CONCAT(@@SESSION.sql_mode, ',NO_BACKSLASH_ESCAPES')");
+		}
+
+		return connection;
 	}
 
 	@Override

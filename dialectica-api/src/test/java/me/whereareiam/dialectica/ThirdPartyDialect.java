@@ -9,6 +9,7 @@ import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 
 /**
  * A dialect that is not part of Dialectica, registered through this module's test resources.
@@ -54,6 +55,11 @@ public class ThirdPartyDialect implements Dialect {
 	@Override
 	public @NotNull String literal(@NotNull ColumnType type, Object value) {
 		throw new UnsupportedOperationException();
+	}
+
+	@Override
+	public @NotNull List<String> scriptSession() {
+		return List.of();
 	}
 
 	@Override
