@@ -516,6 +516,26 @@ Schema statements are plain DDL without `IF [NOT] EXISTS`. Entity statements use
 for each column that `SqlStatement.getParameters()` names, in the order of the condition's
 comparisons, and `dialect.bind(...)` binds a value the way the database stores it.
 
+### Writing a script
+
+A schema and rows of entities can also be written down as a script for a database that is not at
+hand, to be run on a new database of that kind by a person or another tool. Pick the dialect by
+its name:
+
+```java
+ScriptRenderer script = Dialectica.script(Dialect.named("PostgreSQL"));
+List<String> statements = new ArrayList<>(script.create(Schema.of(accounts.table())));
+for (Account account : imported)
+    statements.add(script.insert(accounts, account));
+```
+
+`create` writes the tables in the order their foreign keys need, each with its indexes, and fails
+on a table that exists. `insert` writes every column of the entity's row as the dialect's literal,
+in the form the database stores it: `dialect.literal(type, value)` writes one value, such as a UUID
+as text on SQLite and MySQL or a truth value as `1` on SQLite. A literal is read as written under
+the database's default settings; MySQL and MariaDB read a backslash in a string as an escape, so a
+script for a server running with `NO_BACKSLASH_ESCAPES` is wrong.
+
 ## Writing a dialect
 
 A dialect for another database implements `me.whereareiam.dialectica.Dialect`, has a public
@@ -545,7 +565,8 @@ public final class ExampleDialect extends AnsiDialect {
 The schema renderer supplies the column types, and the statement renderer supplies the upsert and
 the insert if absent from the forms `AnsiStatementRenderer` renders. A select's limit and offset
 render as the ANSI `OFFSET ... FETCH FIRST`, unless the renderer overrides `range`. The dialect's `isKeyConflict`
-recognises the error a plain insert fails with on a taken key.
+recognises the error a plain insert fails with on a taken key, and `literal` writes a value the way
+`bind` binds it, through `stringLiteral`, `booleanLiteral` and `instantLiteral`.
 Override whatever else the database writes differently, as the MariaDB dialect does on top of
 MySQL's.
 

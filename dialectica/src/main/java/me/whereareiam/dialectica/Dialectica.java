@@ -51,4 +51,15 @@ public final class Dialectica {
 
 		return new SchemaWriter(connection, dialect, new JdbcInspection(connection));
 	}
+
+	/**
+	 * Returns a renderer that writes schemas and entities down as SQL of a dialect, for a script.
+	 * Pick the dialect by name when no database is at hand: {@code Dialect.named("MySQL")}.
+	 *
+	 * @param dialect dialect to write
+	 * @return the renderer
+	 */
+	public static @NotNull ScriptRenderer script(@NotNull Dialect dialect) {
+		return new ScriptRenderer(Objects.requireNonNull(dialect, "dialect"));
+	}
 }

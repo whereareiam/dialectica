@@ -30,6 +30,17 @@ public interface StatementRenderer {
 	@NotNull SqlStatement insert(@NotNull TableDefinition table);
 
 	/**
+	 * Renders the insert of a row with every column whose values are written down as literals, for
+	 * a script; {@link me.whereareiam.dialectica.Dialect#literal Dialect.literal} writes each one.
+	 *
+	 * @param table    table to insert into
+	 * @param literals the row's values as literals, one per column in table order
+	 * @return the statement, without parameters
+	 * @throws IllegalArgumentException when the number of literals is not the number of columns
+	 */
+	@NotNull String insert(@NotNull TableDefinition table, @NotNull List<String> literals);
+
+	/**
 	 * Renders the insert of a row that leaves the table as it is when a row already holds the
 	 * inserted row's primary key or one of its unique keys. Any other failure, such as a missing
 	 * referenced row, still fails the statement.

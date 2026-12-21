@@ -52,6 +52,11 @@ public class ThirdPartyDialect implements Dialect {
 	}
 
 	@Override
+	public @NotNull String literal(@NotNull ColumnType type, Object value) {
+		throw new UnsupportedOperationException();
+	}
+
+	@Override
 	public boolean isKeyConflict(@NotNull SQLException exception) {
 		return false;
 	}

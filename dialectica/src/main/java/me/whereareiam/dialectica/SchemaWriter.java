@@ -3,7 +3,6 @@ package me.whereareiam.dialectica;
 import me.whereareiam.dialectica.common.schema.JdbcInspection;
 import me.whereareiam.dialectica.dialect.SchemaRenderer;
 import me.whereareiam.dialectica.exception.UnsupportedChangeException;
-import me.whereareiam.dialectica.schema.ForeignKeyDefinition;
 import me.whereareiam.dialectica.schema.IndexDefinition;
 import me.whereareiam.dialectica.schema.Schema;
 import me.whereareiam.dialectica.schema.TableDefinition;
@@ -20,10 +19,7 @@ import org.jetbrains.annotations.NotNull;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -75,7 +71,7 @@ public final class SchemaWriter {
 	 * @throws IllegalArgumentException when tables of the schema reference each other in a cycle
 	 */
 	public void create(@NotNull Schema schema) throws SQLException {
-		for (TableDefinition table : order(Objects.requireNonNull(schema, "schema")))
+		for (TableDefinition table : SchemaOrder.of(Objects.requireNonNull(schema, "schema")))
 			apply(new CreateTable(table));
 	}
 
@@ -138,33 +134,5 @@ public final class SchemaWriter {
 			for (String sql : statements)
 				statement.execute(sql);
 		}
-	}
-
-	private static List<TableDefinition> order(Schema schema) {
-		Map<String, TableDefinition> pending = new LinkedHashMap<>();
-		for (TableDefinition table : schema.getTables())
-			pending.put(table.getName(), table);
-
-		List<TableDefinition> ordered = new ArrayList<>();
-		while (!pending.isEmpty()) {
-			TableDefinition next = pending.values().stream()
-					.filter(table -> !referencesPending(table, pending))
-					.findFirst()
-					.orElseThrow(() -> new IllegalArgumentException("Tables " + pending.keySet() + " reference each other in a cycle"));
-
-			ordered.add(next);
-			pending.remove(next.getName());
-		}
-
-		return ordered;
-	}
-
-	private static boolean referencesPending(TableDefinition table, Map<String, TableDefinition> pending) {
-		for (ForeignKeyDefinition foreignKey : table.getForeignKeys()) {
-			String referenced = foreignKey.getReferencedTable();
-			if (!referenced.equals(table.getName()) && pending.containsKey(referenced)) return true;
-		}
-
-		return false;
 	}
 }

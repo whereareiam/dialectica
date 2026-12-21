@@ -47,9 +47,4 @@ public final class SqliteSchemaRenderer extends AnsiSchemaRenderer {
 	public boolean dropsCoveredColumns() {
 		return false;
 	}
-
-	@Override
-	protected @NotNull String bool(boolean truth) {
-		return truth ? "1" : "0";
-	}
 }

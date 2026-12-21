@@ -15,6 +15,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 /**
@@ -23,6 +24,8 @@ import java.util.UUID;
  * and is handled by this dialect.
  */
 public class MysqlDialect extends AnsiDialect {
+	private static final DateTimeFormatter DATETIME_TEXT = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss.SSSSSS").withZone(ZoneOffset.UTC);
+
 	private final SchemaRenderer schemaRenderer = new MysqlSchemaRenderer(this);
 	private final StatementRenderer statementRenderer = new MysqlStatementRenderer(this);
 
@@ -90,6 +93,18 @@ public class MysqlDialect extends AnsiDialect {
 	@Override
 	public boolean isKeyConflict(@NotNull SQLException exception) {
 		return exception.getErrorCode() == 1062 || exception.getErrorCode() == 1586;
+	}
+
+	// MySQL reads a backslash in a string as an escape, unless NO_BACKSLASH_ESCAPES is set.
+	@Override
+	protected @NotNull String stringLiteral(@NotNull String text) {
+		return super.stringLiteral(text.replace("\\", "\\\\"));
+	}
+
+	// A DATETIME holds no zone: the instant is written as its UTC time, as bindInstant binds it.
+	@Override
+	protected @NotNull String instantLiteral(@NotNull Instant value) {
+		return stringLiteral(DATETIME_TEXT.format(value));
 	}
 
 	@Override

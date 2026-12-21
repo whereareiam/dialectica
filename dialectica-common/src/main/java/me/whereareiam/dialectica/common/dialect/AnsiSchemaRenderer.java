@@ -177,31 +177,11 @@ public abstract class AnsiSchemaRenderer implements SchemaRenderer {
 	 * @return the default as written after {@code DEFAULT}
 	 */
 	protected @NotNull String defaultValue(@NotNull ColumnType type, @NotNull Object value) {
-		if (value instanceof String text) return string(text);
-		if (value instanceof Boolean truth) return bool(truth);
-		if (value instanceof Long number) return number.toString();
+		if (value instanceof String text) return dialect.literal(ColumnType.text(), text);
+		if (value instanceof Boolean truth) return dialect.literal(ColumnType.bool(), truth);
+		if (value instanceof Long number) return dialect.literal(ColumnType.bigint(), number);
 
 		throw new IllegalArgumentException("Unsupported default literal " + value);
-	}
-
-	/**
-	 * Renders a string literal.
-	 *
-	 * @param text text of the literal
-	 * @return the quoted literal
-	 */
-	protected @NotNull String string(@NotNull String text) {
-		return "'" + text.replace("'", "''") + "'";
-	}
-
-	/**
-	 * Renders a boolean literal.
-	 *
-	 * @param truth value of the literal
-	 * @return the literal
-	 */
-	protected @NotNull String bool(boolean truth) {
-		return truth ? "TRUE" : "FALSE";
 	}
 
 	/**

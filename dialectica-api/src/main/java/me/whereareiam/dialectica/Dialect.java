@@ -97,6 +97,24 @@ public interface Dialect {
 	@Nullable Object read(@NotNull ResultSet row, int column, @NotNull ColumnType type) throws SQLException;
 
 	/**
+	 * Writes a value of a column type as a SQL literal, in the form this dialect stores it, for SQL
+	 * that is written down instead of bound: a column's default or a script. The literal is read
+	 * the same under the database's default settings; MySQL and MariaDB, for example, read a
+	 * backslash in a string as an escape unless {@code NO_BACKSLASH_ESCAPES} is set.
+	 * <pre>{@code
+	 * dialect.literal(ColumnType.text(), "O'Brien");      // 'O''Brien'
+	 * dialect.literal(ColumnType.bool(), true);           // TRUE, or 1 on SQLite
+	 * dialect.literal(ColumnType.uuid(), null);           // NULL
+	 * }</pre>
+	 *
+	 * @param type  column type the value belongs to
+	 * @param value value to write, of the Java type that matches {@code type}, or {@code null}
+	 * @return the literal
+	 * @throws IllegalArgumentException when the value is not of the Java type that matches {@code type}
+	 */
+	@NotNull String literal(@NotNull ColumnType type, @Nullable Object value);
+
+	/**
 	 * Tells whether an exception reports that a statement was refused because a row already holds
 	 * a primary key or unique key value the statement writes. The entity statements that resolve a
 	 * conflict by failing, the {@link StatementRenderer#insertIfAbsent(me.whereareiam.dialectica.schema.TableDefinition) insert if absent}
@@ -118,6 +136,29 @@ public interface Dialect {
 		ServiceLoader.load(Dialect.class, Dialect.class.getClassLoader()).forEach(dialects::add);
 
 		return dialects;
+	}
+
+	/**
+	 * Finds the available dialect of a name, for SQL that is written without a connection, such as
+	 * a script for a database of that kind.
+	 * <pre>{@code
+	 * Dialect postgresql = Dialect.named("PostgreSQL");
+	 * }</pre>
+	 *
+	 * @param name the dialect's {@linkplain #name() name}, in any case
+	 * @return the dialect of that name
+	 * @throws IllegalArgumentException when no available dialect has the name, listing the available ones
+	 */
+	static @NotNull Dialect named(@NotNull String name) {
+		List<Dialect> available = available();
+		List<String> names = new ArrayList<>();
+		for (Dialect dialect : available) {
+			if (dialect.name().equalsIgnoreCase(name)) return dialect;
+
+			names.add(dialect.name());
+		}
+
+		throw new IllegalArgumentException("No dialect is named " + name + "; available dialects: " + names);
 	}
 
 	/**
