@@ -8,7 +8,7 @@ Entities can now be queried, updated and deleted by conditions on any column, no
 
 ## Upgrading
 
-Add the processor next to the adapter, `annotationProcessor("me.whereareiam:dialectica-processor:5.0.0")`; it writes `<Entity>Columns` next to each `@Table` entity, with constants such as `StoreEntryColumns.STORE_NAME`. Columns are no longer named by strings in entity access: use those constants, or `access.column("store_name", String.class)` for a name known only at runtime. The schema side, entity annotations and stored tables are unchanged. A dialect that implements `Dialect` itself, instead of extending `AnsiDialect`, now also implements `literal`, and its statement renderer the `insert` of literals.
+Add the processor next to the adapter, `annotationProcessor("me.whereareiam:dialectica-processor:5.0.0")`; it writes `<Entity>Columns` next to each `@Table` entity, with constants such as `StoreEntryColumns.STORE_NAME`. Columns are no longer named by strings in entity access: use those constants, or `access.column("store_name", String.class)` for a name known only at runtime. The schema side, entity annotations and stored tables are unchanged. A dialect that implements `Dialect` itself, instead of extending `AnsiDialect`, now also implements `literal` and `scriptSession`, and its statement renderer the `insert` of literals.
 
 | 4.x | 5.0 |
 | --- | --- |

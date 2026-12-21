@@ -16,6 +16,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -118,6 +119,11 @@ public abstract class AnsiDialect implements Dialect {
 		if (value instanceof UUID uniqueId) return stringLiteral(uniqueId.toString());
 
 		return value.toString();
+	}
+
+	@Override
+	public @NotNull List<String> scriptSession() {
+		return List.of();
 	}
 
 	@Override

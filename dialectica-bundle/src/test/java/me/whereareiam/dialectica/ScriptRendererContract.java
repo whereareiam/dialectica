@@ -54,7 +54,8 @@ abstract class ScriptRendererContract {
 	@Test
 	void writesRowsThatReadBackAsTheirEntities() throws SQLException {
 		ScriptRenderer script = Dialectica.script(Dialect.named(dialectName()));
-		List<String> statements = new ArrayList<>(script.create(Schema.of(NOTES.table())));
+		List<String> statements = new ArrayList<>(script.session());
+		statements.addAll(script.create(Schema.of(NOTES.table())));
 		for (Note note : ROWS)
 			statements.add(script.insert(NOTES, note));
 
