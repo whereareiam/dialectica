@@ -4,7 +4,7 @@ version: 5.0.0
 
 # Dialectica 5.0.0 - Queries and Conditions
 
-Entities can now be queried, updated and deleted by conditions on any column, not only by their primary key: conditions are `Where` values built from typed columns, which a new annotation processor writes for every entity, and queries order, page, count and stream their rows. Calls can share a transaction, and many entities can be inserted or upserted as one batch. Entity fields can now be `Instant` and `LocalDate`, stored natively and compared in time.
+Entities can now be queried, updated and deleted by conditions on any column, not only by their primary key: conditions are `Where` values built from typed columns, which a new annotation processor writes for every entity, and queries order, page, count and stream their rows. Calls can share a transaction, and many entities can be inserted or upserted as one batch. Entity fields can now be `Instant` and `LocalDate`, stored natively and compared in time. Schemas and entities can also be written down as a script of any dialect, for a database that is not at hand.
 
 ## Upgrading
 
