@@ -49,8 +49,8 @@ import java.util.function.Function;
  *         Account::uniqueId);
  * }</pre>
  * Ordered comparisons and orders need a column whose type is
- * {@linkplain Comparison#orders(ColumnType) ordered}: numbers, instants and dates, and text by the
- * database's collation.
+ * {@linkplain Comparison#orders(ColumnType) ordered}: numbers, instants and dates, and text by its
+ * column's collation.
  *
  * @param <T> type of the entity
  * @param <V> Java type of the column's values

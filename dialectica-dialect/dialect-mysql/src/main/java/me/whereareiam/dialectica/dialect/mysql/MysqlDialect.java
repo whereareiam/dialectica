@@ -21,8 +21,8 @@ import java.util.UUID;
 
 /**
  * The dialect of MySQL 8.0.19 or newer, which quotes names with backticks and stores UUIDs as
- * {@code CHAR(36)} text. A MariaDB server reached through MySQL's driver reports itself as MySQL
- * and is handled by this dialect.
+ * {@code CHAR(36)} text. A MariaDB server reached through MySQL's driver reports itself as MySQL,
+ * but its version names MariaDB, so MariaDB's dialect handles it.
  */
 public class MysqlDialect extends AnsiDialect {
 	private static final DateTimeFormatter DATETIME_TEXT = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss.SSSSSS").withZone(ZoneOffset.UTC);
@@ -37,7 +37,7 @@ public class MysqlDialect extends AnsiDialect {
 
 	@Override
 	public boolean accepts(@NotNull DatabaseMetaData metaData) throws SQLException {
-		return "MySQL".equalsIgnoreCase(metaData.getDatabaseProductName());
+		return "MySQL".equalsIgnoreCase(metaData.getDatabaseProductName()) && !metaData.getDatabaseProductVersion().contains("MariaDB");
 	}
 
 	@Override

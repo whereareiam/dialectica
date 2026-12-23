@@ -73,8 +73,9 @@ public enum Comparison {
 	 * {@link Ordering orderings} follow: numbers ({@link ColumnType#bigint()},
 	 * {@link ColumnType#integer()}) by value, instants ({@link ColumnType#instant()}) and dates
 	 * ({@link ColumnType#date()}) in time, and text ({@link ColumnType#varchar(int)},
-	 * {@link ColumnType#text()}) by the collation of the database, which differs between databases;
-	 * MySQL and MariaDB, for example, ignore case by default. UUIDs and booleans have no order.
+	 * {@link ColumnType#text()}) by the collation of its column: by code point on SQLite, H2, MySQL
+	 * and MariaDB, and by the database's own collation on PostgreSQL. UUIDs and booleans have no
+	 * order.
 	 *
 	 * @param type column type
 	 * @return whether its values are ordered

@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -63,6 +64,28 @@ public final class JdbcInspection {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Reads how a column was declared: type, default and nullability, in the order the renderers write
+	 * them.
+	 *
+	 * @param table  name of the table
+	 * @param column name of the column
+	 * @return the declaration without the column's name, or {@code null} when there is no such column
+	 * @throws SQLException when the metadata cannot be read
+	 */
+	public @Nullable String columnDeclaration(@NotNull String table, @NotNull String column) throws SQLException {
+		String stored = storedTable(table);
+		if (stored == null) return null;
+
+		DatabaseMetaData metaData = connection.getMetaData();
+		try (ResultSet columns = metaData.getColumns(connection.getCatalog(), schema(), escape(metaData, stored), null)) {
+			while (columns.next())
+				if (stored.equals(columns.getString("TABLE_NAME")) && matches(column, columns.getString("COLUMN_NAME"))) return declaration(columns);
+		}
+
+		return null;
 	}
 
 	/**
@@ -126,6 +149,18 @@ public final class JdbcInspection {
 		}
 
 		return null;
+	}
+
+	private static String declaration(ResultSet column) throws SQLException {
+		StringBuilder declaration = new StringBuilder(column.getString("TYPE_NAME"));
+		if (column.getInt("DATA_TYPE") == Types.VARCHAR && declaration.toString().equals("VARCHAR"))
+			declaration.append('(').append(column.getInt("COLUMN_SIZE")).append(')');
+
+		String defaultValue = column.getString("COLUMN_DEF");
+		if (defaultValue != null) declaration.append(" DEFAULT ").append(defaultValue);
+		if (column.getInt("NULLABLE") == DatabaseMetaData.columnNoNulls) declaration.append(" NOT NULL");
+
+		return declaration.toString();
 	}
 
 	private @Nullable String schema() throws SQLException {

@@ -77,4 +77,9 @@ class H2SchemaRendererTest {
 				renderer.render(SchemaCases.ADD_REQUIRED_WITHOUT_DEFAULT)
 		);
 	}
+
+	@Test
+	void changesAColumn() {
+		assertEquals(List.of("ALTER TABLE identica_accounts ALTER COLUMN username VARCHAR(80) DEFAULT 'nobody' NOT NULL"), renderer.render(SchemaCases.CHANGE_COLUMN));
+	}
 }

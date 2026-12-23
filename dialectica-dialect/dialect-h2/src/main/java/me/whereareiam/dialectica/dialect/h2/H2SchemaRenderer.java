@@ -2,6 +2,7 @@ package me.whereareiam.dialectica.dialect.h2;
 
 import me.whereareiam.dialectica.Dialect;
 import me.whereareiam.dialectica.common.dialect.AnsiSchemaRenderer;
+import me.whereareiam.dialectica.schema.change.ChangeColumn;
 import me.whereareiam.dialectica.schema.type.ColumnType;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,5 +31,13 @@ public final class H2SchemaRenderer extends AnsiSchemaRenderer {
 		if (type instanceof ColumnType.DateType) return "DATE";
 
 		throw new IllegalArgumentException("Unknown column type " + type);
+	}
+
+	// H2 keeps a column's NOT NULL unless the new definition says NULL.
+	@Override
+	protected @NotNull String changeColumn(@NotNull ChangeColumn change) {
+		String statement = "ALTER TABLE " + identifier(change.getTable()) + " ALTER COLUMN " + column(change.getColumn());
+
+		return change.getColumn().isNullable() ? statement + " NULL" : statement;
 	}
 }

@@ -1,7 +1,10 @@
 package me.whereareiam.dialectica;
 
 import me.whereareiam.dialectica.exception.UnsupportedChangeException;
+import me.whereareiam.dialectica.schema.ColumnDefinition;
 import me.whereareiam.dialectica.schema.Schema;
+import me.whereareiam.dialectica.schema.TableDefinition;
+import me.whereareiam.dialectica.schema.change.ChangeColumn;
 import me.whereareiam.dialectica.schema.change.DropColumn;
 import me.whereareiam.dialectica.schema.type.ColumnType;
 import org.junit.jupiter.api.Test;
@@ -9,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -32,6 +36,29 @@ class SchemaWriterSqliteTest extends SchemaWriterContract {
 		if (type instanceof ColumnType.UuidType || type instanceof ColumnType.TextType) return "TEXT";
 
 		return "INTEGER";
+	}
+
+	@Test
+	@Override
+	void changesTypeDefaultAndNullabilityOfAColumn() throws SQLException {
+		SchemaWriter writer = Dialectica.on(connection);
+		writer.create(Schema.of(ACCOUNTS));
+		ColumnDefinition longer = ColumnDefinition.builder("username", ColumnType.varchar(80)).notNull().build();
+		ColumnDefinition optional = ColumnDefinition.builder("username", ColumnType.varchar(64)).build();
+		ColumnDefinition defaulted = ColumnDefinition.builder("username", ColumnType.varchar(64)).notNull().defaultValue("nobody").build();
+
+		for (ColumnDefinition column : List.of(longer, optional, defaulted))
+			assertThrows(UnsupportedChangeException.class, () -> writer.apply(new ChangeColumn("dialectica_accounts", column)));
+	}
+
+	@Test
+	void skipsTheChangeOfAColumnThatIsDeclaredSoAlready() throws SQLException {
+		TableDefinition preferences = Dialectica.entity(Preference.class).table();
+		SchemaWriter writer = Dialectica.on(connection);
+		writer.create(Schema.of(preferences));
+
+		for (ColumnDefinition column : preferences.getColumns())
+			writer.apply(new ChangeColumn("dialectica_preferences", column));
 	}
 
 	@Test

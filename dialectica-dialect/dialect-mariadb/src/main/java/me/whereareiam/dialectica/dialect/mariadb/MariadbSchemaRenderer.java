@@ -6,8 +6,8 @@ import me.whereareiam.dialectica.schema.type.ColumnType;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Renders MariaDB's SQL, which is MySQL's except that a {@code TEXT} column takes a plain literal
- * default.
+ * Renders MariaDB's SQL, which is MySQL's except that unlimited text takes a plain literal
+ * default and that the collation that compares text as it is written has another name.
  */
 public final class MariadbSchemaRenderer extends MysqlSchemaRenderer {
 	/**
@@ -17,6 +17,11 @@ public final class MariadbSchemaRenderer extends MysqlSchemaRenderer {
 	 */
 	public MariadbSchemaRenderer(@NotNull Dialect dialect) {
 		super(dialect);
+	}
+
+	@Override
+	protected @NotNull String exactCollation() {
+		return "utf8mb4_nopad_bin";
 	}
 
 	@Override

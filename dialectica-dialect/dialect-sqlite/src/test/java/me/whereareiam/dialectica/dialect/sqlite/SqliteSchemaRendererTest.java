@@ -76,4 +76,9 @@ class SqliteSchemaRendererTest {
 	void refusesARequiredColumnWithoutADefault() {
 		assertThrows(UnsupportedChangeException.class, () -> renderer.render(SchemaCases.ADD_REQUIRED_WITHOUT_DEFAULT));
 	}
+
+	@Test
+	void refusesToChangeAColumn() {
+		assertThrows(UnsupportedChangeException.class, () -> renderer.render(SchemaCases.CHANGE_COLUMN));
+	}
 }

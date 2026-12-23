@@ -2,6 +2,7 @@ package me.whereareiam.dialectica.dialect;
 
 import me.whereareiam.dialectica.Dialect;
 import me.whereareiam.dialectica.exception.UnsupportedChangeException;
+import me.whereareiam.dialectica.schema.ColumnDefinition;
 import me.whereareiam.dialectica.schema.change.SchemaChange;
 import org.jetbrains.annotations.NotNull;
 
@@ -32,6 +33,22 @@ public interface SchemaRenderer {
 	 *                                    rebuilding the table
 	 */
 	@NotNull List<String> render(@NotNull SchemaChange change);
+
+	/**
+	 * Renders a column as {@code CREATE TABLE} declares it: name, type, default and nullability.
+	 *
+	 * @param column column to render
+	 * @return the definition
+	 */
+	@NotNull String column(@NotNull ColumnDefinition column);
+
+	/**
+	 * Tells whether the dialect changes an existing column in place. SQLite does not: the table would
+	 * have to be rebuilt.
+	 *
+	 * @return whether a column can be changed
+	 */
+	boolean changesColumns();
 
 	/**
 	 * Tells whether the dialect drops a column that belongs to a key or an index. SQLite does not:

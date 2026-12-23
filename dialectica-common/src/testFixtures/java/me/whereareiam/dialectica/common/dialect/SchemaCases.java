@@ -5,6 +5,7 @@ import me.whereareiam.dialectica.schema.ForeignKeyDefinition;
 import me.whereareiam.dialectica.schema.IndexDefinition;
 import me.whereareiam.dialectica.schema.TableDefinition;
 import me.whereareiam.dialectica.schema.change.AddColumn;
+import me.whereareiam.dialectica.schema.change.ChangeColumn;
 import me.whereareiam.dialectica.schema.change.CreateIndex;
 import me.whereareiam.dialectica.schema.change.CreateTable;
 import me.whereareiam.dialectica.schema.change.DropColumn;
@@ -85,6 +86,9 @@ public final class SchemaCases {
 
 	public static final AddColumn ADD_REQUIRED_WITHOUT_DEFAULT = new AddColumn("identica_accounts",
 			ColumnDefinition.builder("source", ColumnType.varchar(32)).notNull().build());
+
+	public static final ChangeColumn CHANGE_COLUMN = new ChangeColumn("identica_accounts",
+			ColumnDefinition.builder("username", ColumnType.varchar(80)).notNull().defaultValue("nobody").build());
 
 	private SchemaCases() {
 	}
