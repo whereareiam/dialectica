@@ -11,11 +11,21 @@ updates:
       - whereareiam
     schedule:
       interval: "weekly"
+    # Dependabot waits three days after a release and skips a version without a date. Our registry gives no dates, so
+    # our own libraries do not wait.
+    cooldown:
+      exclude:
+        - "me.whereareiam*"
     commit-message:
       prefix: "Dependency"
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
+    groups:
+      # The exception: our own libraries share one pull request, major updates included.
+      own-libraries:
+        patterns:
+          - "me.whereareiam*"
 
   - package-ecosystem: "github-actions"
     directory: "/"
