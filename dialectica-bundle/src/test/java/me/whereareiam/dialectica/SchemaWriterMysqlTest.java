@@ -33,7 +33,7 @@ class SchemaWriterMysqlTest extends SchemaWriterContract {
 	protected String typeName(ColumnType type) {
 		if (type instanceof ColumnType.UuidType) return "CHAR";
 		if (type instanceof ColumnType.VarcharType) return "VARCHAR";
-		if (type instanceof ColumnType.TextType) return "TEXT";
+		if (type instanceof ColumnType.TextType) return "LONGTEXT";
 		if (type instanceof ColumnType.BigintType) return "BIGINT";
 		if (type instanceof ColumnType.IntegerType) return "INT";
 

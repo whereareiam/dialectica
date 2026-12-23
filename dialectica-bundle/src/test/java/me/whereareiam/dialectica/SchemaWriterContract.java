@@ -17,6 +17,7 @@ import me.whereareiam.dialectica.schema.IndexDefinition;
 import me.whereareiam.dialectica.schema.Schema;
 import me.whereareiam.dialectica.schema.TableDefinition;
 import me.whereareiam.dialectica.schema.change.AddColumn;
+import me.whereareiam.dialectica.schema.change.ChangeColumn;
 import me.whereareiam.dialectica.schema.change.CreateIndex;
 import me.whereareiam.dialectica.schema.change.DropColumn;
 import me.whereareiam.dialectica.schema.change.DropIndex;
@@ -31,10 +32,12 @@ import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -100,6 +103,12 @@ abstract class SchemaWriterContract {
 					.build())
 			.build();
 
+	static final TableDefinition TEXTS = TableDefinition.builder("dialectica_texts")
+			.column(ColumnDefinition.builder("text_key", ColumnType.varchar(64)).notNull().build())
+			.column(ColumnDefinition.builder("content", ColumnType.text()).notNull().build())
+			.primaryKey("text_key")
+			.build();
+
 	@Table("dialectica_preferences")
 	record Preference(
 			@Id @Length(32) String name,
@@ -115,7 +124,7 @@ abstract class SchemaWriterContract {
 	}
 
 	private static final List<String> TABLES = List.of(
-			"dialectica_preferences", "dialectica_sessions", "dialectica_renamed_links", "dialectica_links", "dialectica_accounts",
+			"dialectica_texts", "dialectica_preferences", "dialectica_sessions", "dialectica_renamed_links", "dialectica_links", "dialectica_accounts",
 			"identica_verification_selections", "identica_provider_profiles", "identica_provider_links",
 			"identica_account_reservations", "identica_accounts"
 	);
@@ -267,6 +276,61 @@ abstract class SchemaWriterContract {
 		}
 	}
 
+	@Test
+	void tellsTextApartAsItIsWritten() throws SQLException {
+		Dialectica.on(connection).create(Schema.of(TEXTS));
+
+		assertTellsTextApart();
+	}
+
+	@Test
+	void holdsTextOfAnyLength() throws SQLException {
+		Dialectica.on(connection).create(Schema.of(TEXTS));
+
+		assertHoldsLongText();
+	}
+
+	/**
+	 * A table made without Dialectica, or by a version before 6.0, has the server's collation and
+	 * {@code TEXT} on MySQL and MariaDB. The other databases have nothing to change.
+	 */
+	@Test
+	void changesTheTextOfAnOlderTable() throws SQLException {
+		execute("CREATE TABLE dialectica_texts (text_key VARCHAR(64) NOT NULL, content TEXT NOT NULL, PRIMARY KEY (text_key))");
+		insertText("motd", "Hi");
+		SchemaChange[] changes = {
+				new ChangeColumn("dialectica_texts", TEXTS.column("text_key")),
+				new ChangeColumn("dialectica_texts", TEXTS.column("content"))
+		};
+
+		SchemaWriter writer = Dialectica.on(connection);
+		writer.apply(changes);
+		writer.apply(changes);
+
+		assertMatches(TEXTS);
+		assertEquals("Hi", content("motd"));
+		assertTellsTextApart();
+		assertHoldsLongText();
+	}
+
+	@Test
+	void changesTypeDefaultAndNullabilityOfAColumn() throws SQLException {
+		SchemaWriter writer = Dialectica.on(connection);
+		writer.create(Schema.of(ACCOUNTS));
+		insertAccount();
+		ColumnDefinition required = ColumnDefinition.builder("username", ColumnType.varchar(80)).notNull().defaultValue("nobody").build();
+		ColumnDefinition optional = ColumnDefinition.builder("username", ColumnType.varchar(80)).build();
+
+		writer.apply(new ChangeColumn("dialectica_accounts", required));
+		execute("INSERT INTO dialectica_accounts (unique_id) VALUES ('00000000-0000-0000-0000-000000000002')");
+		assertEquals(List.of("Alice", "nobody"), usernames());
+
+		writer.apply(new ChangeColumn("dialectica_accounts", optional));
+		execute("INSERT INTO dialectica_accounts (unique_id) VALUES ('00000000-0000-0000-0000-000000000003')");
+		assertEquals(Arrays.asList("Alice", "nobody", null), usernames());
+		assertTrue(indexes("dialectica_accounts").containsKey("dialectica_accounts_username"));
+	}
+
 	/**
 	 * Identica's entities create the tables that Identica 2.2.1's hand-written DDL created, as the
 	 * database's metadata describes them. SQLite is the exception for primary key columns, which
@@ -311,6 +375,58 @@ abstract class SchemaWriterContract {
 				.build();
 
 		assertThrows(IllegalArgumentException.class, () -> Dialectica.on(connection).create(Schema.of(first, second)));
+	}
+
+	// Upper and lower case, an accent and a space at the end each make another text.
+	private void assertTellsTextApart() throws SQLException {
+		for (String key : List.of("shop.buy", "shop.Buy", "shop.b\u00fcy", "shop.buy "))
+			insertText(key, "text of " + key + "|");
+
+		try (PreparedStatement statement = connection.prepareStatement("SELECT content FROM dialectica_texts WHERE text_key = ?")) {
+			statement.setString(1, "shop.Buy");
+			try (ResultSet row = statement.executeQuery()) {
+				assertTrue(row.next());
+				assertEquals("text of shop.Buy|", row.getString("content"));
+				assertFalse(row.next());
+			}
+		}
+	}
+
+	private void assertHoldsLongText() throws SQLException {
+		String text = "\u00fc".repeat(100_000);
+		insertText("long", text);
+
+		assertEquals(text, content("long"));
+	}
+
+	private void insertText(String key, String content) throws SQLException {
+		try (PreparedStatement statement = connection.prepareStatement("INSERT INTO dialectica_texts (text_key, content) VALUES (?, ?)")) {
+			statement.setString(1, key);
+			statement.setString(2, content);
+			statement.executeUpdate();
+		}
+	}
+
+	private String content(String key) throws SQLException {
+		try (PreparedStatement statement = connection.prepareStatement("SELECT content FROM dialectica_texts WHERE text_key = ?")) {
+			statement.setString(1, key);
+			try (ResultSet row = statement.executeQuery()) {
+				assertTrue(row.next());
+
+				return row.getString("content");
+			}
+		}
+	}
+
+	private List<String> usernames() throws SQLException {
+		List<String> usernames = new ArrayList<>();
+		try (Statement statement = connection.createStatement();
+		     ResultSet rows = statement.executeQuery("SELECT username FROM dialectica_accounts ORDER BY unique_id")) {
+			while (rows.next())
+				usernames.add(rows.getString("username"));
+		}
+
+		return usernames;
 	}
 
 	protected void insertAccount() throws SQLException {

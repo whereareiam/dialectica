@@ -136,7 +136,7 @@ annotation is stored `NOT NULL`. Key fields and primitive fields cannot be nulla
 |-----------|-------------|--------|----|------------|----------------|
 | `UUID` | `uuid()` | `TEXT` | `UUID` | `UUID` | `CHAR(36)` |
 | `String` with `@Length(n)` | `varchar(n)` | `VARCHAR(n)` | `VARCHAR(n)` | `VARCHAR(n)` | `VARCHAR(n)` |
-| `String` | `text()` | `TEXT` | `CLOB` | `TEXT` | `TEXT` |
+| `String` | `text()` | `TEXT` | `CLOB` | `TEXT` | `LONGTEXT` |
 | `long`, `Long` | `bigint()` | `INTEGER` | `BIGINT` | `BIGINT` | `BIGINT` |
 | `int`, `Integer` | `integer()` | `INTEGER` | `INTEGER` | `INTEGER` | `INT` |
 | `boolean`, `Boolean` | `bool()` | `INTEGER` | `BOOLEAN` | `BOOLEAN` | `BOOLEAN` |
@@ -148,6 +148,12 @@ on every database. MySQL and MariaDB hold it as the date and time in UTC, in a `
 than a `TIMESTAMP`, which ends in 2038. SQLite holds instants as ISO-8601 text of a fixed width in
 UTC, `2026-11-14T09:30:00.000000Z`, and dates as `2026-11-14`, so both sort in time order as text.
 Every database holds the years 1000 to 9999.
+
+Text is compared as it is written on every database: `shop.Buy`, `shop.buy` and `shop.buy ` are three
+keys. MySQL and MariaDB would ignore case, accents or spaces at the end by the server's settings, so
+Dialectica gives their text columns a collation that does not, `utf8mb4_0900_bin` and
+`utf8mb4_nopad_bin`. A project that wants to ignore case stores the text in lower case, in a column
+of its own if it also needs the original.
 
 Any other field type is refused, and so is any other mistake. `Dialectica.entity(...)` throws
 an `IllegalArgumentException` that names the entity and the field.
@@ -214,6 +220,7 @@ An installed schema grows through changes, applied in order:
 Dialectica.on(connection).apply(
         new AddColumn("identica_accounts", ColumnDefinition.builder("last_seen_at", ColumnType.bigint()).build()),
         new CreateIndex("identica_accounts", IndexDefinition.plain("identica_accounts_last_seen_at", "last_seen_at")),
+        new ChangeColumn("identica_accounts", ColumnDefinition.builder("username", ColumnType.varchar(80)).notNull().build()),
         new DropColumn("identica_accounts", "created_at"),
         new RenameTable("identica_cracked_accounts", "identica_credential_accounts")
 );
@@ -228,6 +235,7 @@ already been made:
 | `DropTable` | the table does not exist |
 | `RenameTable` | no table has the old name |
 | `AddColumn` | the column exists |
+| `ChangeColumn` | never, but it changes nothing the second time; on SQLite, when the column is declared so already |
 | `DropColumn` | the column does not exist |
 | `CreateIndex` | an index of that name exists on the table |
 | `DropIndex` | no index of that name exists on the table |
@@ -237,11 +245,16 @@ columns and indexes. When a run stops halfway, the next run therefore carries on
 instead of failing on what the first run already did.
 
 `create` does not compare an existing table with its model. When a newer model declares a new
-column, add it with an `AddColumn`.
+column, add it with an `AddColumn`; when it declares a column differently, use a `ChangeColumn`. That
+gives the column the whole definition, its type, default and nullability, and keeps its values, keys
+and indexes. MySQL and MariaDB refuse to change text that belongs to a foreign key: drop the foreign
+key first, change both columns, and add it again, with SQL of your own, as Dialectica has no change
+for foreign keys.
 
 Some changes would need SQLite to rebuild the table, which Dialectica does not do. They throw an
 `UnsupportedChangeException` that names the dialect and the change:
 
+- changing a column that is not declared so already;
 - adding a `notNull()` column without a default;
 - dropping a column that belongs to a key or an index. Dropping any other column needs SQLite
   3.35 or newer.
@@ -326,8 +339,9 @@ Where<StoreEntry> expired = StoreEntryColumns.STORE_NAME.is(store)
 | `and(other)`, `or(other)`, `not()` | `AND`, `OR`, `NOT (...)` |
 
 `below`, `above`, `atMost`, `atLeast`, `ascending()` and `descending()` need a column with an
-order: numbers, instants and dates in time, and text, which compares by the database's collation, so MySQL and MariaDB ignore
-case by default while the others do not. UUID and boolean columns have none. Conditions compare as
+order: numbers, instants and dates in time, and text, which sorts by code point, so upper case before
+lower case, except on PostgreSQL, which sorts by the database's own collation. UUID and boolean
+columns have none. Conditions compare as
 SQL does: a column that is `NULL` meets no comparison with a value, `isNot` included, and neither
 does its negation; `isNull` and `isNotNull` test for it. A value has to have the column's Java type,
 so a `bigint()` column takes `0L`, not `0`.
@@ -563,8 +577,8 @@ public final class ExampleDialect extends AnsiDialect {
 }
 ```
 
-The schema renderer supplies the column types, and the statement renderer supplies the upsert and
-the insert if absent from the forms `AnsiStatementRenderer` renders. A select's limit and offset
+The schema renderer supplies the column types and the change of a column, and the statement
+renderer supplies the upsert and the insert if absent from the forms `AnsiStatementRenderer` renders. A select's limit and offset
 render as the ANSI `OFFSET ... FETCH FIRST`, unless the renderer overrides `range`. The dialect's `isKeyConflict`
 recognises the error a plain insert fails with on a taken key, `literal` writes a value the way
 `bind` binds it, through `stringLiteral`, `booleanLiteral` and `instantLiteral`, and `scriptSession`

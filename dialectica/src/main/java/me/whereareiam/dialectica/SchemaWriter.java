@@ -7,6 +7,7 @@ import me.whereareiam.dialectica.schema.IndexDefinition;
 import me.whereareiam.dialectica.schema.Schema;
 import me.whereareiam.dialectica.schema.TableDefinition;
 import me.whereareiam.dialectica.schema.change.AddColumn;
+import me.whereareiam.dialectica.schema.change.ChangeColumn;
 import me.whereareiam.dialectica.schema.change.CreateIndex;
 import me.whereareiam.dialectica.schema.change.CreateTable;
 import me.whereareiam.dialectica.schema.change.DropColumn;
@@ -27,9 +28,10 @@ import java.util.Objects;
  * same changes on every start.
  * <p>
  * Each change is checked against the database's metadata before it runs and is skipped when it
- * has already been made. This keeps reruns safe on MySQL, MariaDB and H2, where every DDL statement
- * commits on its own, and on MySQL, which has no {@code IF NOT EXISTS} for indexes and columns:
- * when a run fails halfway, the next run carries on where it stopped.
+ * has already been made; the change of a column is made again, which changes nothing then. This
+ * keeps reruns safe on MySQL, MariaDB and H2, where every DDL statement commits on its own, and on
+ * MySQL, which has no {@code IF NOT EXISTS} for indexes and columns: when a run fails halfway, the
+ * next run carries on where it stopped.
  * <table>
  *     <caption>When a change is skipped</caption>
  *     <tr><th>Change</th><th>Skipped when</th></tr>
@@ -37,12 +39,14 @@ import java.util.Objects;
  *     <tr><td>{@link DropTable}</td><td>the table does not exist</td></tr>
  *     <tr><td>{@link RenameTable}</td><td>no table has the old name</td></tr>
  *     <tr><td>{@link AddColumn}</td><td>the column exists</td></tr>
+ *     <tr><td>{@link ChangeColumn}</td><td>never; on SQLite, which cannot make it, when the column is declared so already</td></tr>
  *     <tr><td>{@link DropColumn}</td><td>the column does not exist</td></tr>
  *     <tr><td>{@link CreateIndex}</td><td>an index of that name exists on the table</td></tr>
  *     <tr><td>{@link DropIndex}</td><td>no index of that name exists on the table</td></tr>
  * </table>
  * An existing table is not compared with its model: a column that a newer model adds is added by
- * an {@link AddColumn}, not by creating the table again.
+ * an {@link AddColumn} and one it declares differently changed by a {@link ChangeColumn}, not by
+ * creating the table again.
  * <p>
  * The writer runs statements on the connection as it is and leaves transactions to the caller.
  * It takes no lock: instances that share a database and start together have to serialize their
@@ -114,11 +118,19 @@ public final class SchemaWriter {
 		if (change instanceof DropTable drop) return inspection.tableExists(drop.getTable());
 		if (change instanceof RenameTable rename) return inspection.tableExists(rename.getFrom());
 		if (change instanceof AddColumn add) return !inspection.columnExists(add.getTable(), add.getColumn().getName());
+		if (change instanceof ChangeColumn changed) return renderer.changesColumns() || !declared(changed);
 		if (change instanceof DropColumn drop) return dropPending(drop);
 		if (change instanceof CreateIndex create) return !inspection.indexExists(create.getTable(), create.getIndex().getName());
 		if (change instanceof DropIndex drop) return inspection.indexExists(drop.getTable(), drop.getIndex());
 
 		throw new IllegalArgumentException("Unknown schema change " + change);
+	}
+
+	private boolean declared(ChangeColumn change) throws SQLException {
+		String name = change.getColumn().getName();
+		String declaration = dialect.identifier(name) + " " + inspection.columnDeclaration(change.getTable(), name);
+
+		return declaration.equals(renderer.column(change.getColumn()));
 	}
 
 	private boolean dropPending(DropColumn change) throws SQLException {

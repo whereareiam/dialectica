@@ -10,13 +10,18 @@ import org.jetbrains.annotations.NotNull;
  *     <tr><th>Type</th><th>SQLite</th><th>H2</th><th>PostgreSQL</th><th>MySQL, MariaDB</th></tr>
  *     <tr><td>{@link #uuid()}</td><td>TEXT</td><td>UUID</td><td>UUID</td><td>CHAR(36)</td></tr>
  *     <tr><td>{@link #varchar(int) varchar(n)}</td><td>VARCHAR(n)</td><td>VARCHAR(n)</td><td>VARCHAR(n)</td><td>VARCHAR(n)</td></tr>
- *     <tr><td>{@link #text()}</td><td>TEXT</td><td>CLOB</td><td>TEXT</td><td>TEXT</td></tr>
+ *     <tr><td>{@link #text()}</td><td>TEXT</td><td>CLOB</td><td>TEXT</td><td>LONGTEXT</td></tr>
  *     <tr><td>{@link #bigint()}</td><td>INTEGER</td><td>BIGINT</td><td>BIGINT</td><td>BIGINT</td></tr>
  *     <tr><td>{@link #integer()}</td><td>INTEGER</td><td>INTEGER</td><td>INTEGER</td><td>INT</td></tr>
  *     <tr><td>{@link #bool()}</td><td>INTEGER</td><td>BOOLEAN</td><td>BOOLEAN</td><td>BOOLEAN</td></tr>
  *     <tr><td>{@link #instant()}</td><td>TEXT</td><td>TIMESTAMP WITH TIME ZONE</td><td>TIMESTAMP WITH TIME ZONE</td><td>DATETIME(6)</td></tr>
  *     <tr><td>{@link #date()}</td><td>TEXT</td><td>DATE</td><td>DATE</td><td>DATE</td></tr>
  * </table>
+ * Text, limited or not, is compared as it is written: upper and lower case, accents and spaces at
+ * the end all count, in keys as in conditions. MySQL and MariaDB would ignore them by the server's
+ * settings, so there the columns name their collation, {@code utf8mb4_0900_bin} and
+ * {@code utf8mb4_nopad_bin}.
+ * <p>
  * MySQL, MariaDB and H2 cannot use a {@link #text()} column in a key or an index; use
  * {@link #varchar(int)} for those.
  */

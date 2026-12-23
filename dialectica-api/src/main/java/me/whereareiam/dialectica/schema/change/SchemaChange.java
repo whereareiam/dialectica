@@ -11,6 +11,7 @@ public sealed interface SchemaChange permits
 		DropTable,
 		RenameTable,
 		AddColumn,
+		ChangeColumn,
 		DropColumn,
 		CreateIndex,
 		DropIndex {

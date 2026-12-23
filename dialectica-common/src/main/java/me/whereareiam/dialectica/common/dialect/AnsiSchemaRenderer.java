@@ -7,6 +7,7 @@ import me.whereareiam.dialectica.schema.ForeignKeyDefinition;
 import me.whereareiam.dialectica.schema.IndexDefinition;
 import me.whereareiam.dialectica.schema.TableDefinition;
 import me.whereareiam.dialectica.schema.change.AddColumn;
+import me.whereareiam.dialectica.schema.change.ChangeColumn;
 import me.whereareiam.dialectica.schema.change.CreateIndex;
 import me.whereareiam.dialectica.schema.change.CreateTable;
 import me.whereareiam.dialectica.schema.change.DropColumn;
@@ -39,6 +40,11 @@ public abstract class AnsiSchemaRenderer implements SchemaRenderer {
 	}
 
 	@Override
+	public boolean changesColumns() {
+		return true;
+	}
+
+	@Override
 	public boolean dropsCoveredColumns() {
 		return true;
 	}
@@ -49,6 +55,7 @@ public abstract class AnsiSchemaRenderer implements SchemaRenderer {
 		if (change instanceof DropTable dropTable) return List.of(dropTable(dropTable));
 		if (change instanceof RenameTable renameTable) return List.of(renameTable(renameTable));
 		if (change instanceof AddColumn addColumn) return List.of(addColumn(addColumn));
+		if (change instanceof ChangeColumn changeColumn) return List.of(changeColumn(changeColumn));
 		if (change instanceof DropColumn dropColumn) return List.of(dropColumn(dropColumn));
 		if (change instanceof CreateIndex createIndex) return List.of(createIndex(createIndex.getTable(), createIndex.getIndex()));
 		if (change instanceof DropIndex dropIndex) return List.of(dropIndex(dropIndex));
@@ -114,6 +121,14 @@ public abstract class AnsiSchemaRenderer implements SchemaRenderer {
 	}
 
 	/**
+	 * Renders the change of a column, which every database writes differently.
+	 *
+	 * @param change change to render
+	 * @return the statement
+	 */
+	protected abstract @NotNull String changeColumn(@NotNull ChangeColumn change);
+
+	/**
 	 * Renders the drop of a column.
 	 *
 	 * @param change change to render
@@ -145,13 +160,8 @@ public abstract class AnsiSchemaRenderer implements SchemaRenderer {
 		return "DROP INDEX " + identifier(change.getIndex());
 	}
 
-	/**
-	 * Renders a column definition: name, type, default and nullability.
-	 *
-	 * @param column column to render
-	 * @return the definition
-	 */
-	protected @NotNull String column(@NotNull ColumnDefinition column) {
+	@Override
+	public @NotNull String column(@NotNull ColumnDefinition column) {
 		StringBuilder definition = new StringBuilder(identifier(column.getName())).append(' ').append(type(column.getType()));
 		if (column.getDefaultValue() != null)
 			definition.append(" DEFAULT ").append(defaultValue(column.getType(), column.getDefaultValue()));

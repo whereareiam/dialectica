@@ -7,8 +7,8 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Thrown when a dialect cannot carry a schema change out in place. SQLite, for example, cannot add
- * a {@code NOT NULL} column without a default or drop a column that belongs to a key or an index;
- * both would need the table to be rebuilt, which Dialectica does not do.
+ * a {@code NOT NULL} column without a default, change a column or drop one that belongs to a key or
+ * an index; each would need the table to be rebuilt, which Dialectica does not do.
  */
 @Getter
 public class UnsupportedChangeException extends RuntimeException {

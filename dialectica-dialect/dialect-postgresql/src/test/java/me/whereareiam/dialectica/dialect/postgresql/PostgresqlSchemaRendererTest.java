@@ -77,4 +77,9 @@ class PostgresqlSchemaRendererTest {
 				renderer.render(SchemaCases.ADD_REQUIRED_WITHOUT_DEFAULT)
 		);
 	}
+
+	@Test
+	void changesAColumn() {
+		assertEquals(List.of("ALTER TABLE identica_accounts ALTER COLUMN username DROP DEFAULT, ALTER COLUMN username TYPE VARCHAR(80), ALTER COLUMN username SET DEFAULT 'nobody', ALTER COLUMN username SET NOT NULL"), renderer.render(SchemaCases.CHANGE_COLUMN));
+	}
 }

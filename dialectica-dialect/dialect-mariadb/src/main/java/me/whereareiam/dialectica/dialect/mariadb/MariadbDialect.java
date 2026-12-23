@@ -9,8 +9,9 @@ import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 
 /**
- * The dialect of MariaDB, reached through MariaDB's own driver. It is MySQL's dialect except for a
- * literal default of a {@code TEXT} column and the way an upsert reads the inserted values.
+ * The dialect of MariaDB, reached through MariaDB's driver or MySQL's, which calls the server MySQL
+ * and only names MariaDB in its version. It is MySQL's dialect except for a
+ * literal default of unlimited text, the name of a collation and the way an upsert reads the inserted values.
  */
 public final class MariadbDialect extends MysqlDialect {
 	private final SchemaRenderer schemaRenderer = new MariadbSchemaRenderer(this);
@@ -23,7 +24,10 @@ public final class MariadbDialect extends MysqlDialect {
 
 	@Override
 	public boolean accepts(@NotNull DatabaseMetaData metaData) throws SQLException {
-		return "MariaDB".equalsIgnoreCase(metaData.getDatabaseProductName());
+		String product = metaData.getDatabaseProductName();
+		if ("MariaDB".equalsIgnoreCase(product)) return true;
+
+		return "MySQL".equalsIgnoreCase(product) && metaData.getDatabaseProductVersion().contains("MariaDB");
 	}
 
 	@Override

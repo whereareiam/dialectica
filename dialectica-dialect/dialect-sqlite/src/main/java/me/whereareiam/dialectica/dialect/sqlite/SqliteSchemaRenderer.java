@@ -5,13 +5,14 @@ import me.whereareiam.dialectica.common.dialect.AnsiSchemaRenderer;
 import me.whereareiam.dialectica.exception.UnsupportedChangeException;
 import me.whereareiam.dialectica.schema.ColumnDefinition;
 import me.whereareiam.dialectica.schema.change.AddColumn;
+import me.whereareiam.dialectica.schema.change.ChangeColumn;
 import me.whereareiam.dialectica.schema.type.ColumnType;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Renders SQLite's SQL. SQLite stores booleans as the integers 1 and 0 and UUIDs as text. It adds
  * a column that refuses {@code NULL} only with a default, and drops a column only when no key or
- * index covers it; anything else would need the table to be rebuilt.
+ * index covers it, and never changes one; anything else would need the table to be rebuilt.
  */
 public final class SqliteSchemaRenderer extends AnsiSchemaRenderer {
 	/**
@@ -41,6 +42,16 @@ public final class SqliteSchemaRenderer extends AnsiSchemaRenderer {
 			throw new UnsupportedChangeException(dialect(), change, "SQLite adds a NOT NULL column only with a default");
 
 		return super.addColumn(change);
+	}
+
+	@Override
+	protected @NotNull String changeColumn(@NotNull ChangeColumn change) {
+		throw new UnsupportedChangeException(dialect(), change, "SQLite changes a column only by rebuilding its table");
+	}
+
+	@Override
+	public boolean changesColumns() {
+		return false;
 	}
 
 	@Override
